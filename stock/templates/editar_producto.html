@@ -1,0 +1,192 @@
+{% load static %}
+{% load l10n %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Producto</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  
+</head>
+<body class="bg-light">
+
+<div class="main-wrapper">
+    <div class="card-centrada">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Producto</h4>
+                <button type="button" id="btnEditar" class="btn btn-light btn-sm" onclick="habilitarEdicion()">
+                    ✏️ Editar
+                </button>
+            </div>
+
+            <div class="card-body p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="POST" id="formProducto">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nombre del Producto</label>
+                        <input type="text" name="nombre" id="nombre" class="form-control"
+                               value="{{ producto.nombre }}" disabled required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tipo / Categoría</label>
+                        <select name="tipo" id="tipo" class="form-select" disabled required>
+                            {% for t in tipos %}
+                            <option value="{{ t.id }}" {% if t.id == producto.tipo.id %}selected{% endif %}>
+                                {{ t.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Cantidad</label>
+                            <input type="number" name="cantidad" id="cantidad" class="form-control"
+                                   min="0" value="{{ producto.cantidad }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Umbral de Alerta</label>
+                            <input type="number" name="umbral_alerta" id="umbral_alerta" class="form-control"
+                                   min="0" value="{{ producto.umbral_alerta }}" disabled>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="valor" value="0">
+                    <input type="hidden" name="valor_compra" value="0">
+
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 fw-bold">📦 Presentaciones y Precios</h6>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-agregar-pres" disabled>
+                            + Agregar presentación
+                        </button>
+                    </div>
+                    
+                    <div class="alert alert-warning py-2 px-3 mb-3">
+                        <small>⚠️ El <strong>COMPRA $</strong> es lo que te cuesta a vos. El <strong>VENTA $</strong> es lo que le cobrás al cliente.</small>
+                    </div>
+
+                    <div id="presentaciones-container"></div>
+
+                    <hr>
+                    <div class="d-grid gap-2" id="botonesGuardar" style="display:none !important;">
+                        <button type="submit" class="btn btn-success">💾 Guardar Cambios</button>
+                        <button type="button" class="btn btn-outline-secondary" onclick="cancelarEdicion()">Cancelar</button>
+                    </div>
+
+                    <div class="d-grid" id="botonVolver">
+                        <a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary">← Volver al Listado</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const PRESENTACIONES_EXISTENTES = [
+        {% for p in presentaciones %}
+        {
+            id:       {{ p.id }},
+            nombre:   "{{ p.nombre }}",
+            unidades: {{ p.cantidad_unidades }},
+            pc:       "{{ p.precio_compra|unlocalize }}",
+            pv:       "{{ p.precio_venta|unlocalize }}",
+        },
+        {% endfor %}
+    ];
+
+    const container = document.getElementById('presentaciones-container');
+    let modoEdicion = false;
+
+    function agregarFila(id='', nom='', uni='', pc='', pv='', editable=false) {
+        const fila = document.createElement('div');
+        fila.className = 'pres-fila row gx-2 mb-3 align-items-center mx-0 shadow-sm';
+        fila.innerHTML = `
+            <input type="hidden" name="pres_id" value="${id}">
+            <div class="col-3">
+                <input type="text" name="pres_nombre" class="form-control form-control-sm" value="${nom}" ${!editable ? 'disabled' : ''}>
+            </div>
+            <div class="col-2">
+                <input type="number" name="pres_unidades" class="form-control form-control-sm text-center fw-bold" value="${uni}" ${!editable ? 'disabled' : ''}>
+            </div>
+            <div class="col-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-warning text-dark fw-bold">COMPRA $</span>
+                    <input type="number" step="0.01" name="pres_precio_compra" class="form-control" value="${pc}" ${!editable ? 'disabled' : ''}>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-success text-white fw-bold">VENTA $</span>
+                    <input type="number" step="0.01" name="pres_precio_venta" class="form-control" value="${pv}" ${!editable ? 'disabled' : ''}>
+                </div>
+            </div>
+            <div class="col-1 text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger btn-remove-pres" ${!editable ? 'disabled' : ''}>✕</button>
+            </div>
+        `;
+        container.appendChild(fila);
+    }
+
+    PRESENTACIONES_EXISTENTES.forEach(p => agregarFila(p.id, p.nombre, p.unidades, p.pc, p.pv, false));
+
+    container.addEventListener('click', e => {
+        if (e.target.classList.contains('btn-remove-pres') && !e.target.disabled) {
+            e.target.closest('.pres-fila').remove();
+        }
+    });
+
+    document.getElementById('btn-agregar-pres').addEventListener('click', () => {
+        if (modoEdicion) agregarFila('', '', '', '', '', true);
+    });
+
+    const campos = ['nombre', 'tipo', 'cantidad', 'umbral_alerta'];
+    const valoresOriginales = {};
+
+    function habilitarEdicion() {
+        modoEdicion = true;
+        campos.forEach(id => {
+            const el = document.getElementById(id);
+            valoresOriginales[id] = el.value;
+            el.disabled = false;
+        });
+        container.querySelectorAll('.pres-fila input, .pres-fila button').forEach(el => el.disabled = false);
+        document.getElementById('btn-agregar-pres').disabled = false;
+        document.getElementById('botonesGuardar').style.setProperty('display', 'flex', 'important');
+        document.getElementById('botonesGuardar').style.flexDirection = 'column';
+        document.getElementById('botonVolver').style.display = 'none';
+        document.getElementById('btnEditar').style.display = 'none';
+    }
+
+    function cancelarEdicion() {
+        modoEdicion = false;
+        campos.forEach(id => {
+            const el = document.getElementById(id);
+            el.value = valoresOriginales[id];
+            el.disabled = true;
+        });
+        container.innerHTML = '';
+        PRESENTACIONES_EXISTENTES.forEach(p => agregarFila(p.id, p.nombre, p.unidades, p.pc, p.pv, false));
+        document.getElementById('btn-agregar-pres').disabled = true;
+        document.getElementById('botonesGuardar').style.setProperty('display', 'none', 'important');
+        document.getElementById('botonVolver').style.display = 'block';
+        document.getElementById('btnEditar').style.display = 'block';
+    }
+</script>
+</body>
+</html>

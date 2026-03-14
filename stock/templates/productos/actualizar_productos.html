@@ -1,0 +1,111 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actualizar Productos - Sistema</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body class="bg-light">
+
+<div class="container py-4" style="max-width: 680px;">
+
+    <!-- Header -->
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary btn-sm">← Volver</a>
+        <h4 class="mb-0 fw-bold">📦 Actualizar Productos</h4>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}danger{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Card -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header text-white fw-semibold" style="background: #0F3460;">
+            🔄 Importar Excel para actualizar
+        </div>
+        <div class="card-body p-4">
+
+            <!-- Info -->
+            <div class="alert alert-info mb-4">
+                <strong>¿Cómo funciona?</strong><br>
+                Solo actualiza productos que <strong>ya existen</strong> en el sistema.
+                El nombre debe coincidir exactamente con el sistema.
+                Si un producto no se encuentra, se ignora y se avisa.
+                Las presentaciones nuevas tampoco se crean.
+            </div>
+
+            <!-- Columnas -->
+            <p class="text-muted small mb-2"><strong>Columnas del Excel:</strong></p>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <span class="badge text-white" style="background:#0F3460;">NOMBRE *</span>
+                <span class="badge text-white" style="background:#0F3460;">CANTIDAD</span>
+                <span class="badge text-white" style="background:#0F3460;">UMBRAL_ALERTA</span>
+                <span class="badge text-white" style="background:#2D1B69;">PRES_NOMBRE</span>
+                <span class="badge text-white" style="background:#2D1B69;">PRES_UNIDADES</span>
+                <span class="badge text-white" style="background:#2D1B69;">PRES_VENTA</span>
+                <span class="badge text-white" style="background:#2D1B69;">PRES_COMPRA</span>
+            </div>
+
+            <!-- Form -->
+            <form method="post" enctype="multipart/form-data" id="updForm">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="archivoInput" class="form-label fw-semibold">Seleccioná el archivo Excel</label>
+                    <input
+                        type="file"
+                        name="archivo"
+                        id="archivoInput"
+                        class="form-control"
+                        accept=".xlsx"
+                        required
+                    >
+                    <div class="form-text">Solo archivos <code>.xlsx</code> generados con el template.</div>
+                </div>
+
+                <div class="d-flex gap-2">
+   <a href="{% url 'descargar_para_actualizar' %}" class="btn btn-outline-secondary">
+    ⬇️ Descargar Excel con productos
+</a>
+                    <button type="submit" class="btn text-white fw-semibold" style="background:#0F3460;" id="btnEnviar">
+                        🔄 Actualizar productos
+                    </button>
+                </div>
+
+                <!-- Loading -->
+                <div id="loading" class="d-none mt-3">
+                    <div class="d-flex align-items-center gap-2 text-primary">
+                        <div class="spinner-border spinner-border-sm"></div>
+                        <span>Procesando archivo, esperá un momento...</span>
+                    </div>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+<script>
+    document.getElementById('updForm').addEventListener('submit', function () {
+        document.getElementById('btnEnviar').disabled = true;
+        document.getElementById('btnEnviar').innerHTML = '⏳ Procesando...';
+        document.getElementById('loading').classList.remove('d-none');
+    });
+</script>
+
+</body>
+</html>

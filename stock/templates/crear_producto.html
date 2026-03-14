@@ -1,0 +1,177 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Producto - Amarce</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        /* FUERZA EL CENTRADO TOTAL DEL CUADRO */
+        .main-wrapper {
+            display: flex;
+            justify-content: center; /* Centrado horizontal */
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .card-centrada {
+            width: 100%;
+            max-width: 850px; /* Ancho prolijo para que no se estire */
+            margin: 0 auto !important;
+            float: none !important;
+        }
+
+        /* Ajuste para que las filas internas no causen desborde lateral */
+        .pres-fila.row {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            width: 100% !important;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+<div class="main-wrapper">
+    <div class="card-centrada">
+        <div class="card shadow border-0">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">Nuevo Producto</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nombre del Producto</label>
+                        <input type="text" name="nombre" class="form-control" placeholder="Ej: Agua Mineral 500ml" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tipo / Categoría</label>
+                        <select name="tipo" class="form-select" required>
+                            {% for t in tipos %}
+                            <option value="{{ t.id }}">{{ t.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Cantidad Inicial (unidades)</label>
+                            <input type="number" name="cantidad" class="form-control" value="0" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Umbral de Alerta</label>
+                            <input type="number" name="umbral_alerta" class="form-control" value="5">
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="valor" value="0">
+                    <input type="hidden" name="valor_compra" value="0">
+
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 fw-bold">📦 Presentaciones y Precios</h6>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btn-agregar-pres">
+                            + Agregar presentación
+                        </button>
+                    </div>
+
+                    <div class="alert alert-warning py-2 px-3 mb-3">
+                        <small>⚠️ Agregá al menos una presentación. El <strong>COMPRA $</strong> es tu costo, el <strong>VENTA $</strong> es el precio final.</small>
+                    </div>
+
+                    <div id="pres-header" style="display:none;">
+                        <div class="row gx-2 mb-1 text-center" style="font-size:11px; font-weight:700; color:var(--gris-medio); text-transform: uppercase;">
+                            <div class="col-3">Presentación</div>
+                            <div class="col-2">Unidades</div>
+                            <div class="col-3">Costo Compra</div>
+                            <div class="col-3">Precio Venta</div>
+                            <div class="col-1"></div>
+                        </div>
+                    </div>
+
+                    <div id="presentaciones-container"></div>
+
+                    <hr>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Guardar Producto</button>
+                        <a href="{% url 'lista_productos' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('presentaciones-container');
+    const header    = document.getElementById('pres-header');
+
+    function actualizarHeader() {
+        header.style.display = container.querySelectorAll('.pres-fila').length > 0 ? 'block' : 'none';
+    }
+
+    function agregarFila(nom='', uni='', pc='', pv='') {
+        const fila = document.createElement('div');
+        // 'mx-0' y 'shadow-sm' para que combine con el estilo de la ficha
+        fila.className = 'pres-fila row gx-2 mb-3 align-items-center mx-0 shadow-sm';
+        fila.innerHTML = `
+            <input type="hidden" name="pres_id" value="">
+
+            <div class="col-3">
+                <input type="text" name="pres_nombre"
+                       class="form-control form-control-sm"
+                       placeholder="Ej: Unidad"
+                       value="${nom}" required>
+            </div>
+
+            <div class="col-2">
+                <input type="number" name="pres_unidades"
+                       class="form-control form-control-sm text-center fw-bold"
+                       placeholder="Cant." min="1"
+                       value="${uni || 1}" required>
+            </div>
+
+            <div class="col-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-warning text-dark fw-bold">COMPRA $</span>
+                    <input type="number" step="0.01" name="pres_precio_compra"
+                           class="form-control" placeholder="0.00" value="${pc}" required>
+                </div>
+            </div>
+
+            <div class="col-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-success text-white fw-bold">VENTA $</span>
+                    <input type="number" step="0.01" name="pres_precio_venta"
+                           class="form-control" placeholder="0.00" value="${pv}" required>
+                </div>
+            </div>
+
+            <div class="col-1 text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger btn-remove-pres">✕</button>
+            </div>
+        `;
+        container.appendChild(fila);
+        actualizarHeader();
+    }
+
+    // Escuchador para borrar filas
+    container.addEventListener('click', e => {
+        if (e.target.classList.contains('btn-remove-pres')) {
+            e.target.closest('.pres-fila').remove();
+            actualizarHeader();
+        }
+    });
+
+    document.getElementById('btn-agregar-pres').addEventListener('click', () => agregarFila());
+
+    // Iniciar con una fila por defecto
+    agregarFila('Unidad', 1);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,542 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrega #{{ venta.id }}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f0f2f5;
+            color: #222;
+            padding-bottom: 40px;
+        }
+
+        .top-bar {
+            background: #2c2c2c;
+            color: white;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .top-bar .titulo { font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+        .btn-volver {
+            background: #F5C518;
+            color: #2c2c2c;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-weight: 700;
+            font-size: 14px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .estado-badge {
+            display: block;
+            text-align: center;
+            padding: 10px;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        .estado-confirmada { background: #fff3cd; color: #856404; }
+        .estado-enviada    { background: #cff4fc; color: #055160; }
+        .estado-entregada  { background: #d1e7dd; color: #0a3622; }
+        .estado-cancelada  { background: #f8d7da; color: #842029; }
+
+        .page { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+        }
+        .seccion-titulo {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            color: #aaa;
+            margin-bottom: 14px;
+        }
+
+        /* ── CLIENTE ── */
+        .cliente-nombre {
+            font-size: 24px;
+            font-weight: 800;
+            color: #2c2c2c;
+            line-height: 1.2;
+            margin-bottom: 4px;
+        }
+        .cliente-local {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 16px;
+        }
+
+        /* ── BOTÓN MAPS ── */
+        .btn-maps {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: #1a6fcf;
+            color: white;
+            border-radius: 14px;
+            padding: 16px 18px;
+            text-decoration: none;
+            margin-bottom: 14px;
+            transition: background .15s, transform .1s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-maps:active { transform: scale(0.97); background: #1256a8; }
+        .btn-maps .maps-icono {
+            font-size: 26px;
+            flex-shrink: 0;
+            background: rgba(255,255,255,0.18);
+            border-radius: 10px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-maps .maps-texto { flex: 1; min-width: 0; }
+        .btn-maps .maps-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            opacity: 0.75;
+            margin-bottom: 4px;
+        }
+        .btn-maps .maps-dir {
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.3;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .btn-maps .maps-arrow { font-size: 24px; opacity: 0.6; flex-shrink: 0; }
+
+        /* ── DATOS ── */
+        .dato-fila {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 15px;
+            gap: 10px;
+        }
+        .dato-fila:last-child { border-bottom: none; }
+        .dato-fila .label { color: #999; font-size: 13px; white-space: nowrap; }
+        .dato-fila .valor { font-weight: 600; text-align: right; }
+        .tel-vacio { color: #ccc; font-style: italic; font-size: 13px; }
+
+        /* ── NOTAS ── */
+        .nota-box {
+            background: #fff8e1;
+            border-left: 5px solid #F5C518;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .nota-box strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #aaa;
+        }
+
+        /* ── PRODUCTOS ── */
+        .producto-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f5f5f5;
+            gap: 10px;
+        }
+        .producto-item:last-of-type { border-bottom: none; }
+        .prod-cant {
+            background: #2c2c2c;
+            color: white;
+            border-radius: 8px;
+            padding: 5px 11px;
+            font-weight: 800;
+            font-size: 15px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .prod-info { flex: 1; min-width: 0; }
+        .prod-nombre {
+            font-size: 15px;
+            font-weight: 700;
+            color: #2c2c2c;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .prod-pres {
+            font-size: 12px;
+            color: #888;
+            background: #f0f0f0;
+            border-radius: 5px;
+            padding: 2px 7px;
+            display: inline-block;
+            margin-top: 3px;
+        }
+        .prod-subtotal {
+            font-weight: 700;
+            color: #2c2c2c;
+            font-size: 15px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .total-box {
+            background: #F5C518;
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+        }
+        .total-box .label { font-size: 13px; font-weight: 700; color: #2c2c2c; }
+        .total-box .monto { font-size: 28px; font-weight: 900; color: #2c2c2c; }
+
+        /* ── FORMULARIO ── */
+        .field-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #666;
+            margin-bottom: 8px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .select-grande {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            background: white;
+            color: #2c2c2c;
+            font-weight: 600;
+            margin-bottom: 14px;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%23888' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 20px;
+            outline: none;
+        }
+        .select-grande:focus { border-color: #F5C518; }
+        .textarea-grande {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 15px;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            resize: none;
+            font-family: inherit;
+            color: #2c2c2c;
+            margin-bottom: 14px;
+            outline: none;
+        }
+        .textarea-grande:focus { border-color: #F5C518; }
+
+        /* ── BOTONES ── */
+        .btn-accion {
+            width: 100%;
+            padding: 20px;
+            font-size: 18px;
+            font-weight: 800;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform .1s;
+        }
+        .btn-accion:active { transform: scale(0.98); }
+        .btn-enviada   { background: #F5C518; color: #2c2c2c; box-shadow: 0 4px 14px rgba(245,197,24,0.4); }
+        .btn-entregada { background: #198754; color: white;   box-shadow: 0 4px 14px rgba(25,135,84,0.35); }
+
+        /* ── WHATSAPP ── */
+        .card-whatsapp { border-left: 5px solid #25D366; }
+        .preview-msg {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 14px;
+            color: #166534;
+            line-height: 1.7;
+            margin-bottom: 14px;
+            white-space: pre-wrap;
+        }
+        .btn-whatsapp {
+            display: block;
+            width: 100%;
+            padding: 20px;
+            font-size: 18px;
+            font-weight: 800;
+            border: none;
+            border-radius: 14px;
+            background: #25D366;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(37,211,102,0.4);
+            margin-bottom: 10px;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform .1s;
+        }
+        .btn-whatsapp:active { transform: scale(0.98); }
+        .btn-omitir {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            border: 2px solid #e8e8e8;
+            border-radius: 12px;
+            background: white;
+            color: #aaa;
+            cursor: pointer;
+        }
+        .sin-tel-warn {
+            background: #fff3cd;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 13px;
+            color: #856404;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        /* ── ESTADO FINAL ── */
+        .estado-final {
+            border-radius: 18px;
+            padding: 40px 20px;
+            text-align: center;
+            background: white;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+            margin-bottom: 14px;
+        }
+        .estado-final .icono { font-size: 60px; margin-bottom: 14px; }
+        .estado-final .texto { font-size: 18px; font-weight: 700; color: #555; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div class="titulo">🚚 Entrega #{{ venta.id }}</div>
+    <a href="{% url 'panel_chofer' %}" class="btn-volver">← Volver</a>
+</div>
+
+<div class="estado-badge estado-{{ venta.estado }}">
+    {% if venta.estado == 'confirmada' %}⏳
+    {% elif venta.estado == 'enviada' %}🚚
+    {% elif venta.estado == 'entregada' %}✅
+    {% else %}❌{% endif %}
+    {{ venta.get_estado_display|upper }}
+</div>
+
+<div class="page">
+
+    <!-- ── CLIENTE ── -->
+    <div class="card">
+        <div class="seccion-titulo">📍 Destino</div>
+
+        <div class="cliente-nombre">{{ venta.cliente.nombre_completo }}</div>
+        {% if venta.cliente.nombre_local %}
+            <div class="cliente-local">🏪 {{ venta.cliente.nombre_local }}</div>
+        {% endif %}
+
+        <!-- BOTÓN MAPS grande y obvio -->
+        <a href="https://www.google.com/maps/search/?api=1&query={{ venta.cliente.direccion|urlencode }}"
+           target="_blank" class="btn-maps">
+            <div class="maps-icono">📌</div>
+            <div class="maps-texto">
+                <div class="maps-label">Tocá para abrir en Google Maps</div>
+                <div class="maps-dir">{{ venta.cliente.direccion|default:"Sin dirección registrada" }}</div>
+            </div>
+            <div class="maps-arrow">›</div>
+        </a>
+
+        <div class="dato-fila">
+            <span class="label">📅 Fecha programada</span>
+            <span class="valor">{{ venta.fecha_envio_programada|default:"—" }}</span>
+        </div>
+        <div class="dato-fila">
+            <span class="label">⏰ Hora estimada</span>
+            <span class="valor">{{ venta.hora_envio_programada|default:"—" }}</span>
+        </div>
+        <div class="dato-fila">
+            <span class="label">📱 Teléfono</span>
+            {% if venta.cliente.telefono %}
+                <span class="valor">{{ venta.cliente.telefono }}</span>
+            {% else %}
+                <span class="valor tel-vacio">Sin teléfono</span>
+            {% endif %}
+        </div>
+        {% if venta.cliente.email %}
+        <div class="dato-fila">
+            <span class="label">✉️ Email</span>
+            <span class="valor">{{ venta.cliente.email }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── NOTAS ── -->
+    {% if venta.notas %}
+    <div class="nota-box">
+        <strong>⚠️ Notas importantes</strong>
+        {{ venta.notas }}
+    </div>
+    {% endif %}
+
+    <!-- ── PRODUCTOS ── -->
+    <div class="card">
+        <div class="seccion-titulo">📦 Productos a entregar</div>
+
+        {% for detalle in detalles %}
+        <div class="producto-item">
+            <span class="prod-cant">×{{ detalle.cantidad }}</span>
+            <div class="prod-info">
+                <div class="prod-nombre">{{ detalle.producto.nombre }}</div>
+                {% if detalle.presentacion %}
+                    <span class="prod-pres">
+                        {{ detalle.presentacion.nombre }} · {{ detalle.unidades_totales_descontadas }} u.
+                    </span>
+                {% endif %}
+            </div>
+            <span class="prod-subtotal">${{ detalle.subtotal }}</span>
+        </div>
+        {% endfor %}
+
+        <div class="total-box">
+            <span class="label">💰 TOTAL A COBRAR</span>
+            <span class="monto">${{ venta.valor_total }}</span>
+        </div>
+    </div>
+
+    <!-- ── ACCIONES ── -->
+    {% if venta.estado == 'confirmada' %}
+    <div class="card">
+        <div class="seccion-titulo">🔄 Actualizar estado</div>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="estado" value="enviada">
+            <label class="field-label">💳 Método de pago</label>
+            <select name="metodo_pago" class="select-grande" required>
+                {% for valor, etiqueta in metodos_pago %}
+                <option value="{{ valor }}" {% if venta.metodo_pago == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+            <label class="field-label">💬 Comentario (opcional)</label>
+            <textarea name="notas_adicionales" class="textarea-grande" rows="3"
+                placeholder="Ej: No había nadie, dejé con vecino..."></textarea>
+            <button type="submit" class="btn-accion btn-enviada">🚚 YA SALÍ A ENTREGAR</button>
+        </form>
+    </div>
+
+    {% elif venta.estado == 'enviada' %}
+
+    <!-- WHATSAPP -->
+    <div class="card card-whatsapp" id="card-wa">
+        <div class="seccion-titulo">📲 Avisar al cliente</div>
+        {% if venta.cliente.telefono %}
+            <div class="preview-msg" id="preview-msg"></div>
+            <a id="btn-whatsapp" href="#" target="_blank" class="btn-whatsapp">💬 Enviar por WhatsApp</a>
+            <button class="btn-omitir" onclick="document.getElementById('card-wa').style.display='none'">Omitir aviso</button>
+        {% else %}
+            <div class="sin-tel-warn">⚠️ Este cliente no tiene teléfono registrado.</div>
+            <button class="btn-omitir" onclick="document.getElementById('card-wa').style.display='none'">Cerrar</button>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="seccion-titulo">🔄 Actualizar estado</div>
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="estado" value="entregada">
+            <label class="field-label">💳 Método de pago</label>
+            <select name="metodo_pago" class="select-grande" required>
+                {% for valor, etiqueta in metodos_pago %}
+                <option value="{{ valor }}" {% if venta.metodo_pago == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+            <label class="field-label">💬 Comentario (opcional)</label>
+            <textarea name="notas_adicionales" class="textarea-grande" rows="3"
+                placeholder="Ej: No había nadie, dejé con vecino..."></textarea>
+            <button type="submit" class="btn-accion btn-entregada">✅ ENTREGA COMPLETADA</button>
+        </form>
+    </div>
+
+    {% else %}
+    <div class="estado-final">
+        {% if venta.estado == 'entregada' %}
+            <div class="icono">✅</div>
+            <div class="texto">Entrega completada exitosamente.</div>
+        {% else %}
+            <div class="icono">❌</div>
+            <div class="texto">Esta venta fue cancelada.</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</div>
+
+{% if venta.estado == 'enviada' and venta.cliente.telefono %}
+<script>
+    const TEL    = "{{ venta.cliente.telefono|escapejs }}".replace(/\D/g, '');
+    const NOMBRE = "{{ venta.cliente.nombre_completo|escapejs }}";
+    const ID     = "{{ venta.id }}";
+    const TOTAL  = "${{ venta.valor_total }}";
+    const HORA   = "{{ venta.hora_envio_programada|default:''|escapejs }}";
+
+    const msg = [
+        `Hola ${NOMBRE} 👋`,
+        `Te avisamos que tu pedido #${ID} ya está en camino.`,
+        HORA ? `Hora estimada de llegada: ${HORA} hs.` : '',
+        `Total a abonar: ${TOTAL} 💰`,
+        `¡Hasta pronto!`
+    ].filter(Boolean).join('\n');
+
+    const url = `https://wa.me/${TEL}?text=${encodeURIComponent(msg)}`;
+
+    document.getElementById('preview-msg').textContent = msg;
+    document.getElementById('btn-whatsapp').href = url;
+
+    // Abre WhatsApp automáticamente — una sola vez por sesión
+    const FLAG = `wa_enviado_${ID}`;
+    if (!sessionStorage.getItem(FLAG)) {
+        sessionStorage.setItem(FLAG, '1');
+        window.open(url, '_blank');
+    }
+</script>
+{% endif %}
+
+</body>
+</html>
